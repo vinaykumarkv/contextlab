@@ -3,6 +3,7 @@ name = "context-lens"
 version = "0.1.0"
 description = "FastAPI proxy with token profiling for LLMs"
 requires-python = ">=3.11"
+readme = "README.md"
 license = {text = "MIT"}
 dependencies = [
     "fastapi>=0.115.0",

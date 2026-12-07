@@ -54,7 +54,7 @@ python -m pip install "contextlab[client]"
 ```
 
 The PyPI distribution is named `contextlab`; its Python import package remains
-`context_lens`.
+`context_lab`.
 
 ### 2. Start the upstream and proxy
 
@@ -62,7 +62,7 @@ For Ollama, start Ollama and make sure the model you plan to use is available.
 Then run ContextLab from the project environment:
 
 ```bash
-uvicorn context_lens.main:app --host 127.0.0.1 --port 8000
+uvicorn context_lab.main:app --host 127.0.0.1 --port 8000
 ```
 
 The default upstream is `http://localhost:11434/v1`. Open
@@ -71,7 +71,7 @@ The default upstream is `http://localhost:11434/v1`. Open
 ### 3. Point your Python app at ContextLab
 
 ```python
-from context_lens import create_client
+from context_lab import create_client
 
 client = create_client(api_key="ollama")
 response = client.chat.completions.create(
@@ -87,7 +87,7 @@ For async applications, use `create_async_client`:
 ```python
 import asyncio
 
-from context_lens import create_async_client
+from context_lab import create_async_client
 
 
 async def main():
@@ -118,7 +118,7 @@ the `/v1` suffix or omit it.
 
 ```powershell
 $env:UPSTREAM_URL = "http://localhost:11434/v1" # Ollama
-uvicorn context_lens.main:app --host 127.0.0.1 --port 8000
+uvicorn context_lab.main:app --host 127.0.0.1 --port 8000
 ```
 
 For OpenAI or another hosted provider, set the provider's OpenAI-compatible API
@@ -130,7 +130,7 @@ upstream.
 ```powershell
 $env:UPSTREAM_URL = "https://api.openai.com/v1"
 $env:OPENAI_API_KEY = "your-api-key"
-uvicorn context_lens.main:app --host 127.0.0.1 --port 8000
+uvicorn context_lab.main:app --host 127.0.0.1 --port 8000
 ```
 
 Keep API keys in environment variables or a secret manager—never commit them.

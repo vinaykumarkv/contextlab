@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f5f6fb" />
+  <title>Context Lens — Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #78839a;
+      --line: #e9edf4;
+      --canvas: #f5f6fb;
+      --panel: #fff;
+      --violet: #6558e8;
+      --violet-soft: #f0efff;
+      --green: #159b75;
+      --green-soft: #e9f8f2;
+      --shadow: 0 12px 35px rgba(34, 43, 74, .055);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 2;
+      display: flex;
+      width: 238px;
+      flex-direction: column;
+      padding: 27px 17px 18px;
+      background: #171b31;
+      color: #fff;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px; }
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #8274ff, #594cda);
+      box-shadow: 0 7px 18px rgba(101, 88, 232, .35);
+    }
+    .brand-mark svg { width: 23px; height: 23px; }
+    .brand-name { font-size: 15px; font-weight: 750; letter-spacing: -.3px; }
+    .brand-name span { color: #aaa1ff; }
+    .brand-caption { margin-top: 1px; color: #9298b2; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+
+    .side-label {
+      margin: 40px 10px 11px;
+      color: #7f86a2;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      color: #b7bdd1;
+      font-size: 13px;
+      font-weight: 550;
+      text-decoration: none;
+    }
+    .nav-link svg { width: 17px; height: 17px; opacity: .8; }
+    .nav-link.active {
+      background: rgba(130, 116, 255, .17);
+      color: #fff;
+      box-shadow: inset 3px 0 #9c91ff;
+    }
+    .nav-link.active svg { color: #b4acff; opacity: 1; }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding: 15px 12px 3px;
+      border-top: 1px solid rgba(255,255,255,.09);
+      color: #9da3ba;
+      font-size: 11px;
+    }
+    .side-health { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; color: #dce2ed; font-size: 12px; }
+    .health-dot, .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #35cf9b; box-shadow: 0 0 0 4px rgba(53, 207, 155, .12); }
+
+    .main { width: calc(100% - 238px); margin-left: 238px; padding: 31px clamp(22px, 4vw, 58px) 40px; }
+    .topline { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 25px; }
+    .eyebrow { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    .connection {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 12px;
+      border: 1px solid #e8ebf3;
+      border-radius: 999px;
+      background: rgba(255,255,255,.75);
+      color: #68748a;
+      font-size: 11px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .connection .live-dot { width: 6px; height: 6px; box-shadow: none; }
+    .connection.offline .live-dot { background: #e5a33b; box-shadow: 0 0 0 4px rgba(229, 163, 59, .13); }
+
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+    h1 { margin: 4px 0 5px; font-size: clamp(26px, 3vw, 34px); font-weight: 740; letter-spacing: -1.15px; line-height: 1.15; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+    .updated { color: #8b95a9; font-size: 11px; white-space: nowrap; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 17px; }
+    .kpi-card, .panel {
+      border: 1px solid rgba(227, 231, 240, .9);
+      border-radius: 16px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+    .kpi-card { min-height: 132px; padding: 17px 18px; }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .kpi-label { color: var(--muted); font-size: 11px; font-weight: 620; }
+    .kpi-icon {
+      display: grid;
+      width: 31px;
+      height: 31px;
+      place-items: center;
+      border-radius: 10px;
+      color: var(--violet);
+      background: var(--violet-soft);
+    }
+    .kpi-icon.green { color: var(--green); background: var(--green-soft); }
+    .kpi-icon.amber { color: #d18a28; background: #fff5e7; }
+    .kpi-icon svg { width: 16px; height: 16px; }
+    .kpi-value { margin-top: 12px; font-size: 25px; font-weight: 750; letter-spacing: -.7px; line-height: 1.05; }
+    .kpi-foot { margin-top: 7px; color: #929bae; font-size: 10px; }
+    .kpi-foot .accent { color: var(--green); font-weight: 700; }
+
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(270px, .82fr); gap: 16px; align-items: stretch; }
+    .panel { min-width: 0; padding: 20px; }
+    .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
+    .panel-title { margin: 0; font-size: 14px; font-weight: 720; letter-spacing: -.15px; }
+    .panel-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .period-tag { padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; color: #69758b; font-size: 10px; white-space: nowrap; }
+    .chart-wrap { position: relative; height: 316px; margin-top: 15px; }
+    .chart-fallback { display: none; padding: 60px 12px; color: var(--muted); text-align: center; }
+
+    .settings-panel { display: flex; flex-direction: column; }
+    .settings-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 0 16px;
+      padding: 12px;
+      border: 1px solid #eeedff;
+      border-radius: 12px;
+      background: #f8f7ff;
+    }
+    .switch-copy strong { display: block; font-size: 12px; font-weight: 680; }
+    .switch-copy span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .switch { position: relative; display: inline-flex; width: 39px; height: 22px; flex: none; }
+    .switch input { width: 0; height: 0; opacity: 0; }
+    .slider { position: absolute; inset: 0; border-radius: 99px; background: #cbd1dd; transition: background .18s ease; cursor: pointer; }
+    .slider::before { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0002; content: ""; transition: transform .18s ease; }
+    .switch input:checked + .slider { background: var(--violet); }
+    .switch input:checked + .slider::before { transform: translateX(17px); }
+    .switch input:focus-visible + .slider { outline: 3px solid #c9c4ff; outline-offset: 2px; }
+
+    .field-label { display: block; margin-bottom: 6px; color: #667187; font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+    .input-row { display: flex; align-items: center; gap: 9px; }
+    .number-input {
+      width: 100%;
+      min-width: 0;
+      padding: 9px 10px;
+      border: 1px solid #e4e8f0;
+      border-radius: 8px;
+      outline: none;
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .number-input:focus { border-color: #9289f2; box-shadow: 0 0 0 3px rgba(101,88,232,.11); }
+    .input-suffix { color: #8b95a8; font-size: 10px; white-space: nowrap; }
+    .apply-button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--violet);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 5px 12px rgba(101,88,232,.2);
+      transition: background .15s, transform .15s;
+    }
+    .apply-button:hover { transform: translateY(-1px); background: #5549d0; }
+    .apply-button:disabled { cursor: wait; opacity: .65; transform: none; }
+    .settings-status { min-height: 17px; margin-top: 7px; color: var(--muted); font-size: 10px; }
+    .settings-status.error { color: #c44755; }
+    .settings-status.success { color: var(--green); }
+    .upstream-box { margin-top: auto; padding-top: 15px; border-top: 1px solid var(--line); }
+    .upstream-url {
+      overflow-wrap: anywhere;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: #f6f7fa;
+      color: #5e6980;
+      font: 10px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .activity-panel { margin-top: 16px; padding: 0; overflow: hidden; }
+    .activity-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; }
+    .activity-actions { display: flex; align-items: center; gap: 13px; }
+    .activity-count { color: #8a94a8; font-size: 10px; }
+    .text-button { padding: 4px 0; border: 0; background: transparent; color: #7a8499; font-size: 10px; font-weight: 650; }
+    .text-button:hover { color: #c44755; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead { background: #fafbfc; }
+    th { padding: 9px 20px; color: #8a94a8; font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+    td { padding: 11px 20px; border-top: 1px solid #f0f2f6; color: #445067; font-size: 11px; white-space: nowrap; }
+    tbody tr:hover { background: #fcfcff; }
+    .model-cell { color: #273149; font-weight: 680; }
+    .saved-pill { display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 99px; background: var(--green-soft); color: #12845f; font-size: 10px; font-weight: 700; }
+    .saved-pill.none { background: #f2f4f7; color: #929bae; }
+    .empty-state { padding: 25px 20px; color: #929bae; font-size: 11px; text-align: center; }
+    .footer-note { margin: 17px 2px 0; color: #a0a8b8; font-size: 10px; text-align: right; }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content-grid { grid-template-columns: minmax(0, 1.4fr) minmax(250px, .9fr); }
+    }
+    @media (max-width: 790px) {
+      .sidebar { width: 70px; padding: 20px 10px; align-items: center; }
+      .brand { padding: 0; }
+      .brand-copy, .side-label, .nav-link span, .sidebar-bottom { display: none; }
+      .nav-link { justify-content: center; width: 46px; height: 44px; margin-top: 28px; padding: 0; }
+      .main { width: calc(100% - 70px); margin-left: 70px; padding: 24px 20px 32px; }
+      .content-grid { grid-template-columns: 1fr; }
+      .settings-panel { min-height: auto; }
+      .upstream-box { margin-top: 18px; }
+    }
+    @media (max-width: 540px) {
+      .sidebar { position: static; width: auto; height: 62px; flex-direction: row; justify-content: space-between; padding: 10px 15px; }
+      .app-shell { display: block; }
+      .brand-copy { display: block; }
+      .brand-caption { display: none; }
+      .brand-mark { width: 34px; height: 34px; }
+      .side-label, .sidebar-bottom { display: none; }
+      .nav-link { width: 40px; height: 40px; margin: 0; }
+      .nav-link span { display: none; }
+      .main { width: 100%; margin: 0; padding: 20px 14px 28px; }
+      .topline { margin-bottom: 18px; }
+      .page-heading { align-items: flex-start; flex-direction: column; gap: 7px; }
+      .updated { white-space: normal; }
+      .kpi-grid { gap: 9px; }
+      .kpi-card { min-height: 120px; padding: 13px; }
+      .kpi-value { font-size: 21px; }
+      .panel { padding: 15px; }
+      .chart-wrap { height: 285px; }
+      .activity-header { padding: 15px; }
+      th, td { padding-right: 13px; padding-left: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 6.5h14M5 12h9M5 17.5h6" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="18" cy="12" r="2" fill="#b9b1ff"/>
+            <circle cx="15" cy="17.5" r="2" fill="#b9b1ff"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-name">context<span>lens</span></div>
+          <div class="brand-caption">LLM observability</div>
+        </div>
+      </div>
+
+      <div class="side-label">Workspace</div>
+      <a class="nav-link active" href="#overview" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/>
+          <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/>
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/>
+          <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/>
+        </svg>
+        <span>Overview</span>
+      </a>
+
+      <div class="sidebar-bottom">
+        <div class="side-health"><span class="health-dot"></span> Local proxy</div>
+        Requests stay on your machine
+      </div>
+    </aside>
+
+    <main class="main" id="overview">
+      <div class="topline">
+        <div class="eyebrow">Workspace&nbsp; / &nbsp;Overview</div>
+        <div class="connection" id="connectionStatus" role="status">
+          <span class="live-dot"></span>
+          <span id="connectionText">Connecting to proxy</span>
+        </div>
+      </div>
+
+      <header class="page-heading">
+        <div>
+          <div class="eyebrow">Prompt telemetry</div>
+          <h1>Your context, in focus.</h1>
+          <p class="subtitle">See what your agent sends, spot context bloat, and reclaim tokens.</p>
+        </div>
+        <div class="updated">Last refreshed <span id="lastUpdated">—</span></div>
+      </header>
+
+      <section class="kpi-grid" aria-label="Request summary">
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Requests captured</span>
+            <span class="kpi-icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5.5h14v10H9l-4 3v-13Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value" id="reqCount">0</div>
+          <div class="kpi-foot">Recent requests in the log</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Prompt tokens</span>
+            <span class="kpi-icon">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4.5h10M7 19.5h10M8 4.5v4l4 3.5-4 3.5v4m8-15v4L12 12l4 3.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value" id="totalTokens">0</div>
+          <div class="kpi-foot">Across the captured prompt history</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Tokens recovered</span>
+            <span class="kpi-icon green">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 15.5 10 10l3.5 3.5L20 7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 7H20v5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value" id="savedTokens">0</div>
+          <div class="kpi-foot"><span class="accent" id="savedPct">0%</span> of prompt tokens saved</div>
+        </article>
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Largest context source</span>
+            <span class="kpi-icon amber">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 21 20H3l9-16.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9v4.5m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+          </div>
+          <div class="kpi-value" id="biggestBloat">—</div>
+          <div class="kpi-foot">Largest token category in recent logs</div>
+        </article>
+      </section>
+
+      <section class="content-grid" aria-label="Token analytics and compression settings">
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2 class="panel-title">Prompt composition</h2>
+              <p class="panel-subtitle">Token mix for each recent request, split by message type</p>
+            </div>
+            <span class="period-tag">Latest 20</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="tokenChart" aria-label="Stacked token chart"></canvas>
+            <div class="chart-fallback" id="chartFallback">Chart library unavailable. Metrics and request history are still updating.</div>
+          </div>
+        </article>
+
+        <article class="panel settings-panel">
+          <div>
+            <h2 class="panel-title">Context compression</h2>
+            <p class="panel-subtitle">Trim oversized tool output before it reaches your model.</p>
+          </div>
+          <div class="settings-top">
+            <div class="switch-copy">
+              <strong>Enable compression</strong>
+              <span>Applies to large tool messages</span>
+            </div>
+            <label class="switch" aria-label="Enable compression">
+              <input type="checkbox" id="compressToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <label class="field-label" for="thresholdInput">COMPRESSION THRESHOLD</label>
+          <div class="input-row">
+            <input class="number-input" type="number" id="thresholdInput" min="1" step="50" value="800" />
+            <span class="input-suffix">tokens</span>
+          </div>
+          <button class="apply-button" id="applyBtn" type="button">Save settings</button>
+          <div class="settings-status" id="settingsStatus" role="status"></div>
+          <div class="upstream-box">
+            <label class="field-label">ACTIVE UPSTREAM</label>
+            <div class="upstream-url" id="upstreamUrl">Loading…</div>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel activity-panel" aria-label="Recent request activity">
+        <div class="activity-header">
+          <div>
+            <h2 class="panel-title">Recent activity</h2>
+            <p class="panel-subtitle">A quick look at the latest calls through your proxy</p>
+          </div>
+          <div class="activity-actions">
+            <span class="activity-count" id="activityCount">0 requests</span>
+            <button class="text-button" id="clearLogsBtn" type="button">Clear history</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Model</th>
+                <th scope="col">Time</th>
+                <th scope="col">Prompt tokens</th>
+                <th scope="col">Saved</th>
+                <th scope="col">Latency</th>
+              </tr>
+            </thead>
+            <tbody id="activityRows"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState">No requests captured yet. Send a request through the proxy to get started.</div>
+        </div>
+      </section>
+      <div class="footer-note">Refreshes automatically every 2 seconds</div>
+    </main>
+  </div>
+
+  <script>
+    const tokenKeys = ["system", "tools_schema", "user", "assistant", "tool_output"];
+    const tokenColors = ["#897cf5", "#f0a74a", "#50b99a", "#5a9ee6", "#ed7787"];
+    const numberFormat = new Intl.NumberFormat();
+    const chartCanvas = document.getElementById("tokenChart");
+    let chart = null;
+    let latestLogs = [];
+
+    function formatNumber(value) {
+      return numberFormat.format(Number(value) || 0);
+    }
+
+    function setConnection(connected) {
+      const badge = document.getElementById("connectionStatus");
+      badge.classList.toggle("offline", !connected);
+      document.getElementById("connectionText").textContent = connected ? "Proxy connected" : "Proxy unavailable";
+    }
+
+    async function readJson(response) {
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
+      return response.json();
+    }
+
+    async function fetchLogs() {
+      try {
+        const logs = await readJson(await fetch("/api/logs"));
+        latestLogs = Array.isArray(logs) ? logs : [];
+        updateKpis(latestLogs);
+        updateChart(latestLogs);
+        updateActivity(latestLogs);
+        setConnection(true);
+        document.getElementById("lastUpdated").textContent = new Date().toLocaleTimeString();
+      } catch (error) {
+        setConnection(false);
+        console.error("Could not load request logs:", error);
+      }
+    }
+
+    function updateKpis(logs) {
+      const totals = Object.fromEntries(tokenKeys.map((key) => [key, 0]));
+      let totalTokens = 0;
+      let savedTokens = 0;
+      for (const log of logs) {
+        const breakdown = log.token_breakdown || {};
+        for (const key of tokenKeys) {
+          totals[key] += Number(breakdown[key]) || 0;
+        }
+        totalTokens += tokenKeys.reduce((sum, key) => sum + (Number(breakdown[key]) || 0), 0);
+        savedTokens += Number(log.saved_tokens) || 0;
+      }
+      const biggestBloat = tokenKeys.reduce((largest, key) =>
+        totals[key] > totals[largest] ? key : largest, tokenKeys[0]);
+
+      document.getElementById("reqCount").textContent = formatNumber(logs.length);
+      document.getElementById("totalTokens").textContent = formatNumber(totalTokens);
+      document.getElementById("savedTokens").textContent = formatNumber(savedTokens);
+      document.getElementById("savedPct").textContent = `${totalTokens ? (savedTokens / totalTokens * 100).toFixed(1) : "0"}%`;
+      document.getElementById("biggestBloat").textContent = logs.length && totals[biggestBloat]
+        ? biggestBloat.replace("_", " ")
+        : "—";
+      document.getElementById("activityCount").textContent = `${logs.length} ${logs.length === 1 ? "request" : "requests"}`;
+    }
+
+    function updateChart(logs) {
+      if (!window.Chart) {
+        chartCanvas.hidden = true;
+        document.getElementById("chartFallback").style.display = "block";
+        return;
+      }
+      chartCanvas.hidden = false;
+      document.getElementById("chartFallback").style.display = "none";
+      const recent = logs.slice(0, 20).reverse();
+      const labels = recent.map((log) => new Date(log.timestamp * 1000).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }));
+      const datasets = tokenKeys.map((key, index) => ({
+        label: key.replace("_", " "),
+        data: recent.map((log) => Number(log.token_breakdown?.[key]) || 0),
+        backgroundColor: tokenColors[index],
+        borderRadius: 4,
+        borderSkipped: false,
+        barPercentage: .72,
+        categoryPercentage: .76,
+        stack: "prompt",
+      }));
+      if (chart) {
+        chart.data.labels = labels;
+        chart.data.datasets = datasets;
+        chart.update("none");
+        return;
+      }
+      chart = new Chart(chartCanvas, {
+        type: "bar",
+        data: { labels, datasets },
+        options: {
+          indexAxis: "y",
+          maintainAspectRatio: false,
+          responsive: true,
+          animation: { duration: 250 },
+          interaction: { intersect: false, mode: "index" },
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 7, boxHeight: 7, padding: 16, color: "#667187", font: { size: 10 } },
+            },
+            tooltip: {
+              backgroundColor: "#20253a",
+              padding: 11,
+              titleFont: { size: 11, weight: "600" },
+              bodyFont: { size: 10 },
+              callbacks: {
+                title(items) {
+                  const log = recent[items[0]?.dataIndex];
+                  return log ? `${log.model || "Unknown model"} · ${items[0].label}` : "";
+                },
+                label(item) {
+                  return ` ${item.dataset.label}: ${formatNumber(item.raw)} tokens`;
+                },
+                footer(items) {
+                  return `Total: ${formatNumber(items.reduce((sum, item) => sum + item.raw, 0))} tokens`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              stacked: true,
+              beginAtZero: true,
+              grid: { color: "#eef0f5", drawTicks: false },
+              border: { display: false },
+              ticks: { color: "#939bad", font: { size: 9 }, padding: 7, callback: (value) => formatNumber(value) },
+            },
+            y: {
+              stacked: true,
+              grid: { display: false },
+              border: { display: false },
+              ticks: { color: "#7d879b", font: { size: 9 }, padding: 7 },
+            },
+          },
+        },
+      });
+    }
+
+    function updateActivity(logs) {
+      const rows = document.getElementById("activityRows");
+      const emptyState = document.getElementById("emptyState");
+      rows.replaceChildren();
+      const recent = logs.slice(0, 6);
+      emptyState.hidden = recent.length > 0;
+      for (const log of recent) {
+        const breakdown = log.token_breakdown || {};
+        const tokens = tokenKeys.reduce((sum, key) => sum + (Number(breakdown[key]) || 0), 0);
+        const saved = Number(log.saved_tokens) || 0;
+        const row = document.createElement("tr");
+        const values = [
+          { text: log.model || "Unknown model", className: "model-cell" },
+          { text: new Date(log.timestamp * 1000).toLocaleTimeString() },
+          { text: formatNumber(tokens) },
+          { text: saved ? `${formatNumber(saved)} saved` : "—", className: saved ? "saved-pill" : "saved-pill none" },
+          { text: `${Math.round(Number(log.latency_ms) || 0)} ms` },
+        ];
+        for (const value of values) {
+          const cell = document.createElement("td");
+          if (value.className === "saved-pill" || value.className === "saved-pill none") {
+            const badge = document.createElement("span");
+            badge.className = value.className;
+            badge.textContent = value.text;
+            cell.append(badge);
+          } else {
+            cell.textContent = value.text;
+            if (value.className) cell.className = value.className;
+          }
+          row.append(cell);
+        }
+        rows.append(row);
+      }
+    }
+
+    async function loadConfig() {
+      try {
+        const config = await readJson(await fetch("/api/config"));
+        document.getElementById("compressToggle").checked = Boolean(config.compress_enabled);
+        document.getElementById("thresholdInput").value = config.compress_threshold || 800;
+        document.getElementById("upstreamUrl").textContent = config.upstream_url || "Not configured";
+      } catch (error) {
+        document.getElementById("upstreamUrl").textContent = "Could not load configuration";
+        console.error("Could not load proxy configuration:", error);
+      }
+    }
+
+    document.getElementById("applyBtn").addEventListener("click", async () => {
+      const button = document.getElementById("applyBtn");
+      const status = document.getElementById("settingsStatus");
+      const threshold = Number(document.getElementById("thresholdInput").value);
+      status.className = "settings-status";
+      if (!Number.isInteger(threshold) || threshold < 1) {
+        status.textContent = "Enter a threshold of at least 1 token.";
+        status.classList.add("error");
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "Saving…";
+      status.textContent = "";
+      try {
+        const response = await fetch("/api/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            compress_enabled: document.getElementById("compressToggle").checked,
+            compress_threshold: threshold,
+          }),
+        });
+        await readJson(response);
+        status.textContent = "Settings saved.";
+        status.classList.add("success");
+      } catch (error) {
+        status.textContent = "Could not save settings. Check the proxy connection.";
+        status.classList.add("error");
+        console.error("Could not save proxy configuration:", error);
+      } finally {
+        button.disabled = false;
+        button.textContent = "Save settings";
+      }
+    });
+
+    document.getElementById("clearLogsBtn").addEventListener("click", async () => {
+      try {
+        await readJson(await fetch("/api/logs", { method: "DELETE" }));
+        await fetchLogs();
+      } catch (error) {
+        console.error("Could not clear request history:", error);
+      }
+    });
+
+    loadConfig();
+    fetchLogs();
+    setInterval(fetchLogs, 2000);
+  </script>
+</body>
+</html>

@@ -177,6 +177,21 @@ python -m pytest -q test
 GitHub Actions runs the test suite on Python 3.11, 3.12, and 3.13 for pushes and
 pull requests.
 
+## Publishing to PyPI
+
+Publishing runs when a GitHub Release is published. Before the first release:
+
+1. Configure a **Trusted Publisher** for the `context-lens` project on PyPI.
+   Set the GitHub owner and repository, workflow filename to `publish.yml`, and
+   environment name to `pypi`. For a project not yet created on PyPI, configure
+   a pending publisher first.
+2. Create the matching `pypi` environment in the repository's GitHub settings.
+3. Bump `version` in `pyproject.toml`, push the change, then create and publish a
+   GitHub Release for that version.
+
+The workflow runs the tests, builds and checks both distributions, then publishes
+them using GitHub OIDC. No PyPI API-token secret is required.
+
 ## Security note
 
 ContextLens is intended for local development and binds to loopback in the

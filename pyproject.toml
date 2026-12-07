@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "FastAPI proxy with token profiling for LLMs"
 requires-python = ">=3.11"
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn>=0.30.6",
@@ -25,5 +25,5 @@ include = ["context_lens*"]
 context_lens = ["static/*.html"]
 
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools>=77.0.0", "wheel"]
 build-backend = "setuptools.build_meta"

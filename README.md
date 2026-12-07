@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🔎 ContextLens
+# 🔎 ContextLab
 
 ### Prompt telemetry and context compression for LLM applications
 
@@ -15,13 +15,13 @@ tool output — through a lightweight, local-first OpenAI-compatible proxy.
 
 ---
 
-ContextLens sits between an application and an OpenAI-compatible model endpoint.
+ContextLab sits between an application and an OpenAI-compatible model endpoint.
 It counts prompt tokens by category, records request latency and compression
 savings, and provides a live browser dashboard.
 
 ```mermaid
 flowchart LR
-    A[Your app or agent] -->|OpenAI-compatible /v1 requests| B[ContextLens]
+    A[Your app or agent] -->|OpenAI-compatible /v1 requests| B[ContextLab]
     B -->|Forwarded request| C[Ollama, OpenAI, or compatible API]
     B --> D[Live dashboard and request logs]
 ```
@@ -50,13 +50,16 @@ The `client` extra installs the OpenAI Python SDK used by the convenience
 factories. To install from PyPI after the package is published:
 
 ```bash
-python -m pip install "context-lens[client]"
+python -m pip install "contextlab[client]"
 ```
+
+The PyPI distribution is named `contextlab`; its Python import package remains
+`context_lens`.
 
 ### 2. Start the upstream and proxy
 
 For Ollama, start Ollama and make sure the model you plan to use is available.
-Then run ContextLens from the project environment:
+Then run ContextLab from the project environment:
 
 ```bash
 uvicorn context_lens.main:app --host 127.0.0.1 --port 8000
@@ -65,7 +68,7 @@ uvicorn context_lens.main:app --host 127.0.0.1 --port 8000
 The default upstream is `http://localhost:11434/v1`. Open
 [http://127.0.0.1:8000/](http://127.0.0.1:8000/) to view the dashboard.
 
-### 3. Point your Python app at ContextLens
+### 3. Point your Python app at ContextLab
 
 ```python
 from context_lens import create_client
@@ -121,7 +124,7 @@ uvicorn context_lens.main:app --host 127.0.0.1 --port 8000
 For OpenAI or another hosted provider, set the provider's OpenAI-compatible API
 base URL and configure `OPENAI_API_KEY` in the application process. The client
 factory reads that variable automatically; alternatively, pass `api_key` to
-`create_client`. ContextLens forwards the authorization header to the configured
+`create_client`. ContextLab forwards the authorization header to the configured
 upstream.
 
 ```powershell
@@ -145,7 +148,7 @@ environment variables before starting the proxy:
 | `COMPRESS_THRESHOLD` | `800` | Minimum tool-output tokens to consider |
 | `COMPRESS_MODEL` | `phi4-mini:latest` | Model used to summarize tool output |
 
-When compression is enabled, ContextLens sends qualifying tool output to the
+When compression is enabled, ContextLab sends qualifying tool output to the
 configured summarizer. If summarization fails, it uses a short fallback so the
 request can continue. Choose a `COMPRESS_MODEL` available from your upstream.
 
@@ -181,7 +184,7 @@ pull requests.
 
 Publishing runs when a GitHub Release is published. Before the first release:
 
-1. Configure a **Trusted Publisher** for the `context-lens` project on PyPI.
+1. Configure a **Trusted Publisher** for the `contextlab` project on PyPI.
    Set the GitHub owner and repository, workflow filename to `publish.yml`, and
    environment name to `pypi`. For a project not yet created on PyPI, configure
    a pending publisher first.
@@ -194,6 +197,6 @@ them using GitHub OIDC. No PyPI API-token secret is required.
 
 ## Security note
 
-ContextLens is intended for local development and binds to loopback in the
+ContextLab is intended for local development and binds to loopback in the
 commands above. Do not expose the proxy or dashboard to an untrusted network
 without adding authentication, TLS, and appropriate access controls.

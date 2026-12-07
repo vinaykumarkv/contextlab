@@ -22,7 +22,7 @@ def create_client(
         from openai import OpenAI
     except ImportError as exc:
         raise ImportError(
-            "The client factory requires the OpenAI SDK; install context-lens[client]."
+            "The client factory requires the OpenAI SDK; install contextlab[client]."
         ) from exc
 
     return OpenAI(
@@ -43,7 +43,7 @@ def create_async_client(
         from openai import AsyncOpenAI
     except ImportError as exc:
         raise ImportError(
-            "The client factory requires the OpenAI SDK; install context-lens[client]."
+            "The client factory requires the OpenAI SDK; install contextlab[client]."
         ) from exc
 
     return AsyncOpenAI(
